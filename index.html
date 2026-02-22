@@ -1,0 +1,1797 @@
+<!DOCTYPE html>
+<html lang="tk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#000000">
+    <title>My Balance Book</title>
+    <!-- SheetJS we ony ulanýan kodlar doly aýryldy (diňe talaba laýyk) -->
+    <style>
+/* === Base & Toast === */
+* {
+  box-sizing: border-box;
+  font-family: 'Inter', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  padding: 6px;
+  color: var(--text);
+  padding-top: max(env(safe-area-inset-top), 16px);
+  transition: background-color 0.3s ease, color 0.3s ease;
+  touch-action: pan-y;
+}
+
+body.noscroll {
+  overflow: hidden;
+  position: fixed;
+  width: 100%;
+  height: 100%;
+}
+
+body.dark-theme {
+  --bg: #121212;
+  --card: #1e1e1e;
+  --plus: #3d8c40;
+  --minus: #c62828;
+  --shadow: 0 5px 15px rgba(0,0,0,0.3);
+  --border: #333;
+  --gray-btn: #555;
+  --text: #f0f0f0;
+  --text-secondary: #aaa;
+  --calc-bg: #2a2a2a;
+  --calc-display: #1e1e1e;
+  --calc-btn: #3a3a3a;
+  --calc-operator: #ff9500;
+  --calc-number: #4a4a4a;
+  --calc-equals: #ff9500;
+  --calc-clear: #d32f2f;
+}
+
+body.light-theme {
+  --bg: #f8f9fa;
+  --card: #ffffff;
+  --plus: #16ab1b;
+  --minus: #e53935;
+  --shadow: 0 5px 15px rgba(0,0,0,.08);
+  --border: #e0e0e0;
+  --gray-btn: #6c757d;
+  --text: #333333;
+  --text-secondary: #666666;
+  --calc-bg: #7f8c8d;
+  --calc-display: #ecf0f1;
+  --calc-btn: #95a5a6;
+  --calc-operator: #f39c12;
+  --calc-number: #bdc3c7;
+  --calc-equals: #f39c12;
+  --calc-clear: #e74c3c;
+}
+
+:root {
+  --bg: #f8f9fa;
+  --card: #ffffff;
+  --plus: #16ab1b;
+  --minus: #e53935;
+  --shadow: 0 5px 15px rgba(0,0,0,.08);
+  --border: #e0e0e0;
+  --gray-btn: #6c757d;
+  --text: #333333;
+  --text-secondary: #666666;
+}
+
+.toast {
+  position: fixed;
+  top: -60px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #323232;
+  color: #ffffff;
+  padding: 4px 8px;
+  border-radius: 30px;
+  font-size: 10px;
+  width: auto;
+  max-width: 90%;
+  white-space: normal;
+  word-break: break-word;
+  text-align: center;
+  box-shadow: 0 6px 20px rgba(0,0,0,.35);
+  opacity: 0;
+  transition: .4s ease;
+  z-index: 20000;
+  font-weight: 500;
+}
+
+.toast.show {
+  top: 38px;
+  opacity: 1;
+}
+
+hr {
+  border: none;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--border), transparent);
+  margin: 1px 0;
+  opacity: 0.3;
+}
+
+/* === Header === */
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+h1 {
+  flex: 1;
+  text-align: center;
+  font-size: 20px;
+  margin: 8px;
+  color: var(--text);
+  font-weight: 700;
+  text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+  position: relative;
+  z-index: 10;
+}
+
+.menu {
+  font-size: 18px;
+  cursor: pointer;
+  color: var(--text);
+  transition: all 0.2s ease;
+  padding: 8px;
+  border-radius: 18px;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--card);
+  box-shadow: 0 6px 14px rgba(0,0,0,0.12);
+  border-bottom: 3px solid rgba(0,0,0,0.1);
+}
+
+.menu:active {
+  transform: translateY(3px);
+  border-bottom-width: 1px;
+}
+
+/* === Buttons === */
+button {
+  border: none;
+  padding: 8px 12px;
+  border-radius: 40px;
+  box-shadow: 0 6px 12px rgba(0,0,0,0.2), 0 2px 4px rgba(0,0,0,0.1);
+  font-size: 14px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.15s ease;
+  background: var(--card);
+  color: var(--text);
+  border-bottom: 3px solid rgba(0,0,0,0.15);
+}
+
+button:active {
+  transform: translateY(3px);
+  border-bottom-width: 1px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+}
+
+.plus {
+  background: var(--plus);
+  color: #ffffff;
+  padding: 14px 24px;
+  font-size: 28px;
+  box-shadow: 0 10px 20px rgba(61,140,64,0.4);
+}
+
+.minus {
+  background: var(--minus);
+  color: #ffffff;
+  padding: 14px 24px;
+  font-size: 28px;
+  box-shadow: 0 10px 20px rgba(198,40,40,0.4);
+}
+
+.green {
+  background: #16ab1b;
+  color: #ffffff;
+}
+
+.gray-btn {
+  background: var(--gray-btn);
+  color: #ffffff;
+}
+
+.btn-mini {
+  border: none;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+  min-width: 44px;
+  transition: all 0.2s ease;
+}
+
+.btn-mini:active {
+  transform: scale(0.94);
+}
+
+.btn-save {
+  background: #2196f3;
+  color: #ffffff;
+}
+
+.btn-cancel {
+  background: var(--minus);
+  color: #ffffff;
+}
+
+/* === Table === */
+.-box {
+  background: var(--card);
+  border-radius: 24px;
+  box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+  overflow: visible;
+  border-collapse: separate;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-spacing: 0;
+  position: relative;
+}
+
+.-box th,
+.-box td {
+  border: none;
+  padding: 3px 3px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+  line-height: 1.3;
+  position: relative;
+}
+
+.-box th {
+  background: linear-gradient(145deg, #4a5568, #2d3748);
+  font-weight: 600;
+  color: #ffffff;
+  font-size: 14px;
+  padding: 6px 6px;
+  border-top: none;
+  letter-spacing: 0.3px;
+}
+
+.-box th:first-child { border-top-left-radius: 24px; }
+.-box th:last-child { border-top-right-radius: 24px; }
+.-box tr:last-child td { border-bottom: none; }
+
+.-box th:nth-child(1),
+.-box td:nth-child(1) { width: 10%; font-size: 14px; }
+.-box th:nth-child(2),
+.-box td:nth-child(2) { width: 27%; font-size: 14px; }
+.-box th:nth-child(3),
+.-box td:nth-child(3) { width: 35%; font-size: 14px; }
+.-box th:nth-child(4),
+.-box td:nth-child(4) { width: 25%; font-size: 14px; }
+.-box th:nth-child(5),
+.-box td:nth-child(5) { width: 3%; font-size: 14px; }
+
+.-box tbody td:nth-child(2) {
+  text-align: right;
+  padding-right: 12px;
+}
+
+.-box tbody td:nth-child(2).income { color: var(--plus); font-weight: 700; }
+.-box tbody td:nth-child(2).expense { color: var(--minus); font-weight: 700; }
+
+.menu-cell {
+  position: relative;
+  z-index: 10;
+  overflow: visible;
+}
+
+.dots {
+  cursor: pointer;
+  font-size: 18px;
+  user-select: none;
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+  line-height: 32px;
+  border-radius: 50%;
+  background: var(--bg);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  transition: 0.2s;
+  text-align: center;
+  z-index: 5;
+}
+
+.dots:hover { background: var(--border); }
+
+.row-menu {
+  position: fixed;
+  background: var(--card);
+  border-radius: 30px;
+  box-shadow: 0 15px 40px rgba(0,0,0,0.4);
+  display: none;
+  z-index: 10000;
+  flex-direction: row;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.row-menu div {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  border-radius: 30px;
+  border: 1px solid var(--border);
+  font-size: 12px;
+  cursor: pointer;
+  transition: 0.2s;
+  color: var(--text);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+}
+
+.row-menu div:hover { background: var(--border); }
+
+.-box td input,
+.-box td input:focus {
+  width: 100%;
+  height: 100%;
+  border: none !important;
+  outline: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0;
+  margin: 0;
+  text-align: inherit;
+  font-size: inherit;
+  font-family: inherit;
+  color: inherit;
+  font-weight: inherit;
+}
+
+/* === Stats === */
+.stats-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 20px 0;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.stat-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 14px;
+  min-width: 100px;
+  padding: 10px 0;
+}
+
+.stat-value {
+  font-size: 16px;
+  font-weight: 800;
+  padding: 5px 0;
+  width: 100%;
+  text-align: center;
+}
+
+.stat-label {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-bottom: 2px;
+  font-weight: 600;
+}
+
+.stat-income .stat-value { color: var(--plus); }
+.stat-expense .stat-value { color: var(--minus); }
+
+/* === Controls === */
+.controls-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 15px;
+  margin: 20px 0;
+  flex-wrap: wrap;
+}
+
+.calculator-toggle-btn {
+  background: linear-gradient(145deg, #3a3a3a, #2a2a2a);
+  color: white;
+  width: 68px;
+  height: 68px;
+  border-radius: 45px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  cursor: pointer;
+  border-bottom: 4px solid #111111;
+  padding: 0;
+}
+
+.calculator-toggle-btn:active {
+  transform: translateY(4px);
+  border-bottom-width: 2px;
+}
+
+.calc-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  flex-wrap: wrap;
+  width: 44px;
+  height: 44px;
+}
+
+.calc-icon span {
+  font-size: 18px;
+  font-weight: bold;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255,255,255,0.2);
+  border-radius: 4px;
+}
+
+/* === Calculator === */
+.calculator-container {
+  background: var(--calc-bg);
+  border-radius: 40px;
+  box-shadow: 0 25px 50px rgba(0,0,0,0.4);
+  padding: 12px;
+  margin: 10px auto;
+  position: relative;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(-15px);
+  width: 320px;
+  max-width: 95%;
+}
+
+.calculator-container.open {
+  max-height: 480px;
+  opacity: 1;
+  transform: translateY(0);
+  padding: 12px;
+  margin: 10px auto;
+}
+
+.calculator-header {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.calculator-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  text-align: center;
+  opacity: 0.7;
+}
+
+.calculator-display {
+  width: 100%;
+  height: 50px;
+  background: var(--calc-display);
+  border: 1px solid rgba(0,0,0,0.2);
+  border-radius: 20px;
+  margin-bottom: 10px;
+  font-size: 28px;
+  font-weight: 300;
+  text-align: right;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  overflow: hidden;
+  font-family: 'Inter', monospace;
+  color: var(--text);
+  letter-spacing: 1px;
+  box-shadow: inset 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.calculator-buttons {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.calc-btn {
+  height: 48px;
+  border: none;
+  border-radius: 18px;
+  font-size: 20px;
+  font-weight: 400;
+  cursor: pointer;
+  transition: all 0.12s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-family: 'Inter', 'Roboto', sans-serif;
+  box-shadow: 0 5px 0 rgba(0,0,0,0.2), 0 6px 12px rgba(0, 0, 0, 0.25);
+  border-bottom: 2px solid rgba(0,0,0,0.2);
+}
+
+.calc-btn:active {
+  transform: translateY(5px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2), 0 4px 8px rgba(0, 0, 0, 0.2);
+}
+
+.calc-number { background: var(--calc-number); }
+.calc-operator { background: var(--calc-operator); font-size: 24px; }
+.calc-clear { background: var(--calc-clear); font-size: 18px; }
+.calc-equals { background: var(--calc-equals); font-size: 24px; }
+.calc-sqrt { background: var(--calc-operator); }
+
+/* === Month Selector === */
+.current-month-header {
+  text-align: center;
+  margin: 0 auto 10px auto;
+  padding: 8px;
+  background: linear-gradient(135deg, #4a6fa5, #3b5998);
+  border-radius: 40px;
+  color: white;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  width: 80%;
+  max-width: 200px;
+  box-shadow: 0 15px 30px rgba(59,89,152,0.5);
+}
+
+.current-month-header:active {
+  transform: translateY(4px);
+  box-shadow: 0 8px 18px rgba(59,89,152,0.5);
+}
+
+.lock {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.85);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+}
+
+.month-selector-container {
+  background: var(--card);
+  padding: 20px;
+  border-radius: 36px;
+  width: 90%;
+  max-width: 380px;
+  color: var(--text);
+  position: relative;
+  overflow: hidden;
+  backdrop-filter: blur(20px);
+  box-shadow: 0 35px 75px rgba(0,0,0,0.6);
+  touch-action: pan-x;
+}
+
+.month-selector-content {
+  position: relative;
+  transition: transform 0.3s ease;
+}
+
+.year-display {
+  font-size: 24px;
+  font-weight: 700;
+  text-align: center;
+  margin: 15px 0;
+  color: var(--text);
+}
+
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 15px 0;
+}
+
+.month-btn {
+  padding: 8px 4px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--bg);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 14px;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+}
+
+.month-btn:active { transform: scale(0.96); }
+.month-btn.active {
+  background: #1a73e8;
+  color: #ffffff;
+  border-color: #1a73e8;
+}
+
+.month-total {
+  font-size: 10px;
+  opacity: 0.9;
+  margin-top: 2px;
+  font-weight: 500;
+}
+
+/* === Side Menu === */
+.side {
+  position: fixed;
+  top: 0;
+  right: -320px;
+  width: 240px;
+  height: 100vh;
+  background: var(--card);
+  box-shadow: -15px 0 50px rgba(0,0,0,0.3);
+  padding: 16px 12px;
+  transition: .3s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  z-index: 2000;
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
+  border-left: 1px solid rgba(255,255,255,0.15);
+}
+
+.side.active { right: 0; }
+
+input, select {
+  width: 100%;
+  padding: 6px;
+  margin: 6px 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 14px;
+  transition: all 0.2s ease;
+  background: var(--bg);
+  color: var(--text);
+  font-weight: 500;
+}
+
+input:focus, select:focus {
+  outline: none;
+  border-color: #2196f3;
+  box-shadow: 0 0 0 3px rgba(33, 150, 243, 0.25);
+}
+
+/* === Confirm Box === */
+.confirm-lock {
+  position: fixed;
+  inset: 0;
+  background: transparent;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 10000;
+}
+
+.lock-box {
+  background: var(--card);
+  padding: 10px;
+  border-radius: 32px;
+  width: 260px;
+  box-shadow: 0 40px 80px rgba(0,0,0,.6);
+  text-align: center;
+  color: var(--text);
+  backdrop-filter: blur(20px);
+}
+
+/* === Theme & other (Excel bölegi aýryldy) === */
+.theme-buttons {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.theme-btn {
+  flex: 1;
+  padding: 4px;
+  border-radius: 36px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-weight: 700;
+  box-shadow: 0 6px 14px rgba(0,0,0,0.1);
+}
+
+.theme-btn:active { transform: translateY(3px); }
+.theme-btn.active {
+  background: #1a73e8;
+  color: white;
+  border-color: #1a73e8;
+}
+
+/* Excel export düwmesi we onuň stili doly aýryldy */
+
+.shake {
+  animation: shake .36s;
+  border: 2px solid var(--minus) !important;
+}
+
+@keyframes shake {
+  0% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  50% { transform: translateX(6px); }
+  75% { transform: translateX(-6px); }
+  100% { transform: translateX(0); }
+}
+
+.small {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+</style>
+</head>
+<body>
+
+<!-- Toast -->
+<div id="toast" class="toast"></div>
+
+<!-- Lock Screen -->
+<div class="lock" id="lock">
+  <div class="lock-box">
+    <h3>🔒</h3>
+    <form onsubmit="unlock(); return false;">
+      <input type="password" id="pass" placeholder="Parol ýazyň">
+      <button class="green" type="submit">Giriş</button>
+    </form>
+  </div>
+</div>
+
+<!-- Header -->
+<header>
+  <div style="width:52px;"></div>
+  <h1 id="mainTitle">Meniň hasap depderim</h1>
+  <div class="menu" onclick="toggleSideMenu()">☰</div>
+</header>
+
+<!-- Current Month Header -->
+<div class="current-month-header" id="currentMonthHeader" onclick="openMonthSelector()">
+  2026-njy ýyl, fewral
+</div>
+
+<!-- Table -->
+<div class="-box" id="exportBox">
+  <table style="width:100%; border-collapse:separate; border-spacing:0">
+    <thead>
+      <tr>
+        <th id="thNumber">№</th>
+        <th id="thAmount">Pul mukdary</th>
+        <th id="thReason">Sebäbi</th>
+        <th id="thDate">Senesi we wagty</th>
+        <th id="thMenu">⋮</th>
+      </tr>
+    </thead>
+    <tbody id="tb"></tbody>
+  </table>
+</div>
+
+<!-- Stats -->
+<div class="stats-row">
+  <div class="stat-item stat-income">
+    <div class="stat-label" id="incomeLabel">Girdeji</div>
+    <div class="stat-value" id="incomeStat">0 m</div>
+  </div>
+  <div class="stat-item stat-expense">
+    <div class="stat-label" id="expenseLabel">Çykdajy</div>
+    <div class="stat-value" id="expenseStat">0 m</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-label" id="totalLabel">Jemi</div>
+    <div class="stat-value" id="totalStat">0 m</div>
+  </div>
+</div>
+
+<!-- Action Buttons -->
+<div class="controls-row">
+  <button class="plus" onclick="addRow(1)" id="addPlusBtn">+</button>
+  <button class="calculator-toggle-btn" id="calculatorToggleBtn" onclick="toggleCalculator()">
+    <div class="calc-icon">
+      <span>+</span><span>×</span>
+      <span>−</span><span>÷</span>
+    </div>
+  </button>
+  <button class="minus" onclick="addRow(-1)" id="addMinusBtn">−</button>
+</div>
+
+<!-- Calculator -->
+<div class="calculator-container" id="calculatorContainer">
+  <div class="calculator-header">
+    <div class="calculator-title" id="calcTitle">Kalkulýator</div>
+  </div>
+  <div class="calculator-display" id="calcDisplay">0</div>
+  <div class="calculator-buttons">
+    <button class="calc-btn calc-clear" onclick="clearCalculator()">C</button>
+    <button class="calc-btn calc-clear" onclick="backspaceCalculator()">⌫</button>
+    <button class="calc-btn calc-operator" onclick="appendToCalculator('%')">%</button>
+    <button class="calc-btn calc-sqrt" onclick="sqrtCalculator()">√</button>
+    <button class="calc-btn calc-number" onclick="appendToCalculator('7')">7</button>
+    <button class="calc-btn calc-number" onclick="appendToCalculator('8')">8</button>
+    <button class="calc-btn calc-number" onclick="appendToCalculator('9')">9</button>
+    <button class="calc-btn calc-operator" onclick="appendToCalculator('/')">÷</button>
+    <button class="calc-btn calc-number" onclick="appendToCalculator('4')">4</button>
+    <button class="calc-btn calc-number" onclick="appendToCalculator('5')">5</button>
+    <button class="calc-btn calc-number" onclick="appendToCalculator('6')">6</button>
+    <button class="calc-btn calc-operator" onclick="appendToCalculator('*')">×</button>
+    <button class="calc-btn calc-number" onclick="appendToCalculator('1')">1</button>
+    <button class="calc-btn calc-number" onclick="appendToCalculator('2')">2</button>
+    <button class="calc-btn calc-number" onclick="appendToCalculator('3')">3</button>
+    <button class="calc-btn calc-operator" onclick="appendToCalculator('-')">−</button>
+    <button class="calc-btn calc-number" onclick="appendToCalculator('0')">0</button>
+    <button class="calc-btn calc-number" onclick="appendToCalculator('.')">.</button>
+    <button class="calc-btn calc-equals" onclick="calculateResult()">=</button>
+    <button class="calc-btn calc-operator" onclick="appendToCalculator('+')">+</button>
+  </div>
+</div>
+
+<!-- Confirm Dialog -->
+<div class="confirm-lock" id="confirmBox" style="display:none;">
+  <div class="lock-box">
+    <h3 id="confirmText">Tassyklaýarsyňyzmy?</h3>
+    <div style="display:flex;gap:15px;justify-content:center;margin-top:20px">
+      <button id="cancelBtn" onclick="closeConfirm()">Ýatyr</button>
+      <button id="yesBtn" class="green" onclick="confirmOk()">Hawa</button>
+    </div>
+  </div>
+</div>
+
+<!-- Month Selector -->
+<div class="lock" id="monthSelector" style="display:none;" onclick="closeMonthSelector(event)">
+  <div class="month-selector-container" id="monthSelectorContainer" onclick="event.stopPropagation()">
+    <div class="month-selector-content" id="monthSelectorContent">
+      <h3 style="text-align:center; margin-bottom:15px;" id="monthSelectorTitle">Aý saýlaň</h3>
+      <div class="year-display" id="selectedYear">2026</div>
+      <div class="month-grid" id="monthGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Side Menu (Excel export düwmesi we onuň bilen baglanyşykly zatlar aýryldy) -->
+<div class="side" id="side" onclick="event.stopPropagation()">
+  <h3 id="settingsTitle">⚙ Sazlamalar</h3>
+  <hr>
+  
+  <label id="actionsLabel">Hereketler</label>
+  <div style="display:flex;gap:6px;margin:6px 0">
+    <button style="flex:1" id="undoBtn" class="gray-btn" onclick="undo()">Yza</button>
+    <button style="flex:1" id="redoBtn" class="gray-btn" onclick="redo()">Öňe</button>
+  </div>
+  
+  <div class="theme-buttons">
+    <button class="theme-btn" id="darkThemeBtn" onclick="setTheme('dark')">🌙 Gije</button>
+    <button class="theme-btn active" id="lightThemeBtn" onclick="setTheme('light')">☀ Gündiz</button>
+  </div>
+  
+  <hr>
+  
+  <label id="langLabel">🌐 Dil</label>
+  <select id="langSelect" onchange="changeLang(this.value)">
+    <option value="tm">Türkmençe</option>
+    <option value="uz">O'zbekcha</option>
+    <option value="tr">Türkçe</option>
+    <option value="ru">Русский</option>
+    <option value="en">English</option>
+  </select>
+  
+  <hr>
+  
+  <label id="currencyLabel">Pul birligi</label>
+  <select id="currencySelect" onchange="changeCurrency(this.value)">
+    <option value="m">TMT</option>
+    <option value="so'm">UZS</option>
+    <option value="₺">TRY</option>
+    <option value="₽">RUB</option>
+    <option value="$">USD</option>
+  </select>
+  
+  <hr>
+  
+  <label id="newPassLabel">Täze parol</label>
+  <input id="newpass1" type="password" placeholder="Täze parol">
+  <input id="newpass2" type="password" placeholder="Gaýtalaň">
+  <button id="savePassBtn" class="gray-btn" onclick="confirmSetPass()">Sakla</button>
+  
+  <hr>
+  
+  <!-- Excel eksport bölegi doly aýryldy -->
+  
+  <h3 id="contactTitle">Biz bilen habarlaşyň!</h3>
+  <p class="small"><a href="mailto:penjiyevwebapk@gmail.com" style="color:#2196f3; text-decoration:none; font-weight:600;">penjiyevwebapk@gmail.com</a></p>
+</div>
+
+<script>
+// ==================== DIL MAGLUMATLARY ====================
+const LANGS = {
+  tm: {
+    title: "Meniň hasap depderim",
+    settings: "Sazlamalar",
+    dayTheme: "☀ Gündiz",
+    nightTheme: "🌙 Gije",
+    actions: "Hereketler",
+    undo: "Yza",
+    redo: "Öňe",
+    language: "Dil",
+    currency: "Pul birligi",
+    newPass: "Täze parol",
+    repeatPass: "Gaýtalaň",
+    passwordPlaceholder: "Parol ýazyň",
+    save: "Sakla",
+    addPlus: "+",
+    addMinus: "−",
+    edit: "✏",
+    delete: "🗑",
+    confirm: "Tassyklaýarsyňyzmy?",
+    confirmDelete: "Bu ýazgyny pozmak isleýärsiňizmi?",
+    wrongPass: "❌ Nädogry parol",
+    welcome: "Hoş geldiňiz!",
+    saved: "💾 Saklandy",
+    canceled: "❌ Ýatyryldy",
+    deleted: "🗑 Pozuldy",
+    edited: "✏️ Üýtgedildi",
+    currencyChanged: "💱 Pul birligi üýtgedildi",
+    enterMoney: "❗ Mukdary giriziň",
+    passMismatch: "❌ Parollar gabat gelmeýär",
+    passSet: "🔐 Parol goýuldy",
+    passRemoved: "🔓 Parol aýryldy",
+    themeChanged: "🎨 Tema üýtgedildi",
+    // pdfExport aýryldy
+    amountPlaceholder: "Pul",
+    number: "№",
+    amount: "Pul mukdary",
+    reason: "Sebäbi",
+    date: "Senesi we wagty",
+    menu: "⋮",
+    income: "Girdeji",
+    expense: "Çykdajy",
+    total: "Jemi",
+    cancel: "Ýatyr",
+    yes: "Hawa",
+    enter: "Giriş",
+    connect: "Biz bilen habarlaşyň!",
+    removePass: "Parol aýrylsynmy?",
+    languageChanged: "🌐 Dil üýtgedildi",
+    monthChanged: "📅 Aý üýtgedildi",
+    selectMonth: "Aý saýlaň",
+    calculator: "Kalkulýator",
+    monthTotal: "Aý jemi"
+  },
+  uz: {
+    title: "Mening hisob daftarim",
+    settings: "Sozlamalar",
+    dayTheme: "☀ Kunduz",
+    nightTheme: "🌙 Tunda",
+    actions: "Amallar",
+    undo: "Orqaga",
+    redo: "Oldinga",
+    language: "Til",
+    currency: "Pul birligi",
+    newPass: "Yangi parol",
+    repeatPass: "Takroran yozing",
+    passwordPlaceholder: "Parolni yozing",
+    save: "Saqlash",
+    addPlus: "+",
+    addMinus: "−",
+    edit: "✏",
+    delete: "🗑",
+    confirm: "Tasdiqlaysizmi?",
+    confirmDelete: "Bu yozuvni o'chirmoqchimisiz?",
+    wrongPass: "❌ Noto'g'ri parol",
+    welcome: "Xush kelibsiz!",
+    saved: "💾 Ma'lumot saqlandi",
+    canceled: "❌ Bekor qilindi",
+    deleted: "🗑 Yozuv o'chirildi",
+    edited: "✏️ Yozuv tahrirlandi",
+    currencyChanged: "💱 Pul birligi o'zgartirildi",
+    enterMoney: "❗ Pul miqdorini kiriting",
+    passMismatch: "❌ Parollar mos emas",
+    passSet: "🔐 Parol o'rnatildi",
+    passRemoved: "🔓 Parol olib tashlandi",
+    themeChanged: "🎨 Tema o'zgartirildi",
+    amountPlaceholder: "Pul",
+    number: "№",
+    amount: "Pul miqdori",
+    reason: "Sababi",
+    date: "Sanasi va vaqti",
+    menu: "⋮",
+    income: "Kirim",
+    expense: "Chiqim",
+    total: "Jami",
+    cancel: "Bekor",
+    yes: "Ha",
+    enter: "Kirish",
+    connect: "Biz bilan ulashing!",
+    removePass: "Parol olib tashlansinmi?",
+    languageChanged: "🌐 Til o'zgartirildi",
+    monthChanged: "📅 Oy o'zgartirildi",
+    selectMonth: "Oy tanlang",
+    calculator: "Kalkulyator",
+    monthTotal: "Oy jami"
+  },
+  tr: {
+    title: "Benim hesap defterim",
+    settings: "Ayarlar",
+    dayTheme: "☀ Gündüz",
+    nightTheme: "🌙 Gece",
+    actions: "İşlemler",
+    undo: "Geri",
+    redo: "İleri",
+    language: "Dil",
+    currency: "Para birimi",
+    newPass: "Yeni şifre",
+    repeatPass: "Tekrar yaz",
+    passwordPlaceholder: "Şifreyi yazın",
+    save: "Kaydet",
+    addPlus: "+",
+    addMinus: "−",
+    edit: "✏",
+    delete: "🗑",
+    confirm: "Emin misiniz?",
+    confirmDelete: "Bu kaydı silmek istiyor musunuz?",
+    wrongPass: "❌ Hatalı şifre",
+    welcome: "Hoş geldiniz!",
+    saved: "💾 Kaydedildi",
+    canceled: "❌ İptal edildi",
+    deleted: "🗑 Silindi",
+    edited: "✏️ Güncellendi",
+    currencyChanged: "💱 Para birimi değişti",
+    enterMoney: "❗ Tutar girin",
+    passMismatch: "❌ Şifreler uyuşmuyor",
+    passSet: "🔐 Şifre ayarlandı",
+    passRemoved: "🔓 Şifre kaldırıldı",
+    themeChanged: "🎨 Tema değiştirildi",
+    amountPlaceholder: "Para",
+    number: "№",
+    amount: "Para miktarı",
+    reason: "Nedeni",
+    date: "Tarih ve saat",
+    menu: "⋮",
+    income: "Gelir",
+    expense: "Gider",
+    total: "Toplam",
+    cancel: "İptal",
+    yes: "Evet",
+    enter: "Giriş",
+    connect: "Bizimle iletişim!",
+    removePass: "Şifre kaldırılsın mı?",
+    languageChanged: "🌐 Dil değiştirildi",
+    monthChanged: "📅 Ay değiştirildi",
+    selectMonth: "Ay seçin",
+    calculator: "Hesap makinesi",
+    monthTotal: "Ay toplamı"
+  },
+  ru: {
+    title: "Моя книга баланса",
+    settings: "Настройки",
+    dayTheme: "☀ День",
+    nightTheme: "🌙 Ночь",
+    actions: "Действия",
+    undo: "Назад",
+    redo: "Вперёд",
+    language: "Язык",
+    currency: "Валюта",
+    newPass: "Новый пароль",
+    repeatPass: "Повторите",
+    passwordPlaceholder: "Введите пароль",
+    save: "Сохранить",
+    addPlus: "+",
+    addMinus: "−",
+    edit: "✏",
+    delete: "🗑",
+    confirm: "Вы уверены?",
+    confirmDelete: "Удалить запись?",
+    wrongPass: "❌ Неверный пароль",
+    welcome: "Добро пожаловать!",
+    saved: "💾 Сохранено",
+    canceled: "❌ Отменено",
+    deleted: "🗑 Удалено",
+    edited: "✏️ Изменено",
+    currencyChanged: "💱 Валюта изменена",
+    enterMoney: "❗ Введите сумму",
+    passMismatch: "❌ Пароли не совпадают",
+    passSet: "🔐 Пароль установлен",
+    passRemoved: "🔓 Пароль удалён",
+    themeChanged: "🎨 Тема изменена",
+    amountPlaceholder: "Сумма",
+    number: "№",
+    amount: "Сумма",
+    reason: "Причина",
+    date: "Дата и время",
+    menu: "⋮",
+    income: "Доход",
+    expense: "Расход",
+    total: "Итого",
+    cancel: "Отмена",
+    yes: "Да",
+    enter: "Вход",
+    connect: "Свяжитесь с нами!",
+    removePass: "Удалить пароль?",
+    languageChanged: "🌐 Язык изменен",
+    monthChanged: "📅 Месяц изменен",
+    selectMonth: "Выберите месяц",
+    calculator: "Калькулятор",
+    monthTotal: "Итог месяца"
+  },
+  en: {
+    title: "My Balance Book",
+    settings: "Settings",
+    dayTheme: "☀ Day",
+    nightTheme: "🌙 Night",
+    actions: "Actions",
+    undo: "Undo",
+    redo: "Redo",
+    language: "Language",
+    currency: "Currency",
+    newPass: "New password",
+    repeatPass: "Repeat password",
+    passwordPlaceholder: "Enter password",
+    save: "Save",
+    addPlus: "+",
+    addMinus: "−",
+    edit: "✏",
+    delete: "🗑",
+    confirm: "Are you sure?",
+    confirmDelete: "Delete this record?",
+    wrongPass: "❌ Wrong password",
+    welcome: "Welcome!",
+    saved: "💾 Saved",
+    canceled: "❌ Canceled",
+    deleted: "🗑 Deleted",
+    edited: "✏️ Updated",
+    currencyChanged: "💱 Currency changed",
+    enterMoney: "❗ Enter amount",
+    passMismatch: "❌ Passwords do not match",
+    passSet: "🔐 Password set",
+    passRemoved: "🔓 Password removed",
+    themeChanged: "🎨 Theme changed",
+    amountPlaceholder: "Amount",
+    number: "№",
+    amount: "Amount",
+    reason: "Reason",
+    date: "Date & Time",
+    menu: "⋮",
+    income: "Income",
+    expense: "Expense",
+    total: "Total",
+    cancel: "Cancel",
+    yes: "Yes",
+    enter: "Enter",
+    connect: "Contact us!",
+    removePass: "Remove password?",
+    languageChanged: "🌐 Language changed",
+    monthChanged: "📅 Month changed",
+    selectMonth: "Select month",
+    calculator: "Calculator",
+    monthTotal: "Month total"
+  }
+};
+
+// ==================== GLOBAL ÜÝTGEJILER ====================
+let lang = localStorage.getItem('lang') || 'tm';
+let cur = localStorage.getItem('cur') || 'm';
+let pass = localStorage.getItem('pass') || '';
+let hist = [];
+let fut = [];
+let editing = false;
+let confirmAction = null;
+let theme = localStorage.getItem('theme') || 'light';
+let currentYear = parseInt(localStorage.getItem('currentYear')) || new Date().getFullYear();
+let currentMonth = parseInt(localStorage.getItem('currentMonth')) || new Date().getMonth();
+let monthData = JSON.parse(localStorage.getItem('monthData') || '{}');
+let calculatorValue = '0';
+let calculatorVisible = localStorage.getItem('calculatorVisible') === 'true';
+let autoSaveTimer = null;
+let touchStartX = 0;
+let touchEndX = 0;
+
+const monthNames = {
+  tm: ['Ýanwar', 'Fewral', 'Mart', 'Aprel', 'Maý', 'Iýun', 'Iýul', 'Awgust', 'Sentýabr', 'Oktýabr', 'Noýabr', 'Dekabr'],
+  uz: ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'],
+  tr: ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'],
+  ru: ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'],
+  en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+};
+
+// ==================== KÖMEKÇI FUNKSIÝALAR ====================
+function t(key) {
+  return LANGS[lang]?.[key] || key;
+}
+
+function getCurrentData() {
+  const key = `${currentYear}-${currentMonth}`;
+  if (!monthData[key]) monthData[key] = [];
+  return monthData[key];
+}
+
+function setCurrentData(data) {
+  const key = `${currentYear}-${currentMonth}`;
+  monthData[key] = data;
+  saveToStorage();
+}
+
+function saveToStorage() {
+  localStorage.setItem('monthData', JSON.stringify(monthData));
+  localStorage.setItem('currentYear', currentYear);
+  localStorage.setItem('currentMonth', currentMonth);
+  localStorage.setItem('lang', lang);
+  localStorage.setItem('cur', cur);
+  localStorage.setItem('theme', theme);
+  localStorage.setItem('calculatorVisible', calculatorVisible);
+}
+
+function formatMoney(x) {
+  if (isNaN(x)) x = 0;
+  let [a, b] = Number(x).toFixed(2).split('.');
+  a = a.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  return b === '00' ? a : a + '.' + b;
+}
+
+function formatMoneyForDisplay(x) {
+  return formatMoney(x);
+}
+
+function formatInputMoneyWithSpaces(val) {
+  let clean = val.replace(/\s/g, '').replace(/,/g, '.').replace(/[^0-9.]/g, '');
+  let parts = clean.split('.');
+  if (parts.length > 2) clean = parts[0] + '.' + parts.slice(1).join('');
+  if (parts[0]) parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  return parts.join('.');
+}
+
+function formatDate(html = false) {
+  let d = new Date();
+  const locale = { tm: 'tk-TM', uz: 'uz-UZ', tr: 'tr-TR', ru: 'ru-RU', en: 'en-US' }[lang] || 'uz-UZ';
+  if (html) {
+    return d.toLocaleDateString(locale) + '<br>' + d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
+  return d.toLocaleDateString(locale) + ' ' + d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function showToast(text, time = 2000) {
+  let t = document.getElementById('toast');
+  t.innerText = text;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), time);
+}
+
+function showConfirm(text, action) {
+  document.getElementById('confirmText').innerText = text;
+  document.getElementById('confirmBox').style.display = 'flex';
+  confirmAction = action;
+}
+
+function closeConfirm() {
+  document.getElementById('confirmBox').style.display = 'none';
+  confirmAction = null;
+}
+
+function confirmOk() {
+  if (confirmAction) confirmAction();
+  closeConfirm();
+}
+
+// ==================== DIL we TEM ====================
+function applyLang() {
+  document.getElementById('mainTitle').innerText = t('title');
+  document.getElementById('settingsTitle').innerHTML = '⚙ ' + t('settings');
+  document.getElementById('actionsLabel').innerText = t('actions');
+  document.getElementById('undoBtn').innerText = t('undo');
+  document.getElementById('redoBtn').innerText = t('redo');
+  document.getElementById('lightThemeBtn').innerText = t('dayTheme');
+  document.getElementById('darkThemeBtn').innerText = t('nightTheme');
+  document.getElementById('langLabel').innerHTML = '🌐 ' + t('language');
+  document.getElementById('currencyLabel').innerText = t('currency');
+  document.getElementById('newPassLabel').innerText = t('newPass');
+  document.getElementById('savePassBtn').innerText = t('save');
+  // Excel düwmesi aýryldy
+  document.getElementById('contactTitle').innerText = t('connect');
+  document.getElementById('cancelBtn').innerText = t('cancel');
+  document.getElementById('yesBtn').innerText = t('yes');
+  document.getElementById('pass').placeholder = t('passwordPlaceholder');
+  document.querySelector('.green[type="submit"]').innerText = t('enter');
+  document.getElementById('calcTitle').innerText = t('calculator');
+  document.getElementById('monthSelectorTitle').innerText = t('selectMonth');
+  document.getElementById('addPlusBtn').innerText = t('addPlus');
+  document.getElementById('addMinusBtn').innerText = t('addMinus');
+  document.getElementById('thNumber').innerHTML = t('number');
+  document.getElementById('thAmount').innerHTML = t('amount');
+  document.getElementById('thReason').innerHTML = t('reason');
+  document.getElementById('thDate').innerHTML = t('date');
+  document.getElementById('thMenu').innerHTML = t('menu');
+  document.getElementById('newpass1').placeholder = t('newPass');
+  document.getElementById('newpass2').placeholder = t('repeatPass');
+  document.getElementById('incomeLabel').innerText = t('income');
+  document.getElementById('expenseLabel').innerText = t('expense');
+  document.getElementById('totalLabel').innerText = t('total');
+  document.getElementById('langSelect').value = lang;
+  document.getElementById('currencySelect').value = cur;
+  
+  updateMonthHeader();
+  updateMainStats();
+  if (document.getElementById('monthSelector').style.display === 'flex') renderMonthSelector();
+  updateThemeButtons();
+}
+
+function updateThemeButtons() {
+  document.getElementById('lightThemeBtn').classList.toggle('active', theme === 'light');
+  document.getElementById('darkThemeBtn').classList.toggle('active', theme === 'dark');
+}
+
+function setTheme(newTheme) {
+  theme = newTheme;
+  document.body.classList.remove('light-theme', 'dark-theme');
+  document.body.classList.add(theme + '-theme');
+  updateThemeButtons();
+  saveToStorage();
+  showToast(t('themeChanged'), 1500);
+}
+
+function changeLang(l) {
+  lang = l;
+  applyLang();
+  draw();
+  showToast(t('languageChanged'), 1500);
+  saveToStorage();
+}
+
+function changeCurrency(val) {
+  cur = val;
+  document.getElementById('currencySelect').value = cur;
+  draw();
+  updateMainStats();
+  showToast(t('currencyChanged'), 2000);
+  saveToStorage();
+}
+
+// ==================== PAROL ====================
+function showLock() {
+  if (!pass || pass.trim() === '') {
+    document.getElementById('lock').style.display = 'none';
+    return;
+  }
+  document.getElementById('lock').style.display = 'flex';
+  setTimeout(() => document.getElementById('pass')?.focus(), 300);
+}
+
+function unlock() {
+  if (!pass) {
+    document.getElementById('lock').style.display = 'none';
+    return false;
+  }
+  if (document.getElementById('pass').value.trim() === pass.trim()) {
+    document.getElementById('lock').style.display = 'none';
+    showToast(t('welcome'), 1500);
+  } else {
+    document.querySelector('.lock-box').classList.add('shake');
+    showToast(t('wrongPass'), 2000);
+    document.getElementById('pass').value = '';
+    document.getElementById('pass').focus();
+    setTimeout(() => document.querySelector('.lock-box').classList.remove('shake'), 400);
+  }
+  return false;
+}
+
+function confirmSetPass() {
+  const p1 = document.getElementById('newpass1').value.trim();
+  const p2 = document.getElementById('newpass2').value.trim();
+  if (p1 !== p2) {
+    showToast(t('passMismatch'), 2500);
+    return;
+  }
+  showConfirm(p1 ? t('confirm') : t('removePass'), () => {
+    if (p1) {
+      pass = p1;
+      showToast(t('passSet'), 2000);
+    } else {
+      pass = '';
+      document.getElementById('lock').style.display = 'none';
+      showToast(t('passRemoved'), 2000);
+    }
+    localStorage.setItem('pass', pass);
+    document.getElementById('newpass1').value = '';
+    document.getElementById('newpass2').value = '';
+    document.getElementById('side').classList.remove('active');
+    document.body.classList.remove('noscroll');
+  });
+}
+
+// ==================== MENÝU ====================
+function toggleSideMenu() {
+  if (document.getElementById('lock').style.display === 'flex') return;
+  document.getElementById('side').classList.toggle('active');
+  document.body.classList.toggle('noscroll', document.getElementById('side').classList.contains('active'));
+}
+
+// ==================== STATISTIKA we TABLISA ====================
+function updateMonthHeader() {
+  const yearText = lang === 'tm' ? `${currentYear}-nji ýyl` :
+                   lang === 'uz' ? `${currentYear}-yil` :
+                   lang === 'tr' ? `${currentYear} yılı` :
+                   lang === 'ru' ? `${currentYear} год` : `${currentYear}`;
+  document.getElementById('currentMonthHeader').innerText = `${yearText}, ${monthNames[lang][currentMonth]}`;
+}
+
+function updateMainStats() {
+  const data = getCurrentData();
+  const income = data.filter(x => x.a > 0).reduce((a, b) => a + b.a, 0);
+  const expense = Math.abs(data.filter(x => x.a < 0).reduce((a, b) => a + b.a, 0));
+  const total = income - expense;
+  document.getElementById('incomeStat').innerText = formatMoney(income) + ' ' + cur;
+  document.getElementById('expenseStat').innerText = formatMoney(expense) + ' ' + cur;
+  document.getElementById('totalStat').innerText = formatMoney(total) + ' ' + cur;
+  document.getElementById('totalStat').style.color = total >= 0 ? 'var(--plus)' : 'var(--minus)';
+}
+
+function draw() {
+  editing = false;
+  const tb = document.getElementById('tb');
+  tb.innerHTML = '';
+  getCurrentData().forEach((r, i) => {
+    const amtClass = r.a >= 0 ? 'income' : 'expense';
+    const amtFmt = formatMoneyForDisplay(Math.abs(r.a));
+    tb.innerHTML += `<tr>
+      <td>${i + 1}</td>
+      <td class="${amtClass}">${r.a < 0 ? '-' : ''}${amtFmt} ${cur}</td>
+      <td>${r.r}</td>
+      <td>${r.d}</td>
+      <td class="menu-cell">
+        <span class="dots" onclick="toggleRowMenu(event, ${i})">⋮</span>
+        <div class="row-menu" id="menu_${i}">
+          <div onclick="editRow(${i})">${t('edit')}</div>
+          <div onclick="del(${i})">${t('delete')}</div>
+        </div>
+      </td>
+    </tr>`;
+  });
+  updateMainStats();
+}
+
+function toggleRowMenu(e, i) {
+  e.stopPropagation();
+  
+  // Ähli menýulary ýap
+  document.querySelectorAll('.row-menu').forEach(m => m.style.display = 'none');
+  
+  const menu = document.getElementById('menu_' + i);
+  const dots = e.currentTarget;
+  const rect = dots.getBoundingClientRect();
+  
+  // Menýuny pozisiýasyny kesgitle
+  menu.style.display = 'flex';
+  menu.style.position = 'fixed';
+  menu.style.left = (rect.left - 124) + 'px';
+  menu.style.top = (rect.bottom - 48) + 'px';
+  menu.style.zIndex = '10000';
+}
+
+document.addEventListener('click', () => {
+  document.querySelectorAll('.row-menu').forEach(m => m.style.display = 'none');
+});
+
+// ==================== SETIR GOŞMAK / ÜÝTGETMEK / POZMAK ====================
+function addRow(sign) {
+  if (editing) return;
+  editing = true;
+  const idx = getCurrentData().length;
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td>${idx + 1}</td>
+    <td><input id="money_${idx}" type="text" inputmode="decimal" placeholder="${t('amountPlaceholder')}" style="text-align:right;" oninput="this.value=formatInputMoneyWithSpaces(this.value)" onkeypress="if(event.key==='Enter'){event.preventDefault(); document.getElementById('reason_${idx}').focus();}"></td>
+    <td><input id="reason_${idx}" type="text" placeholder="${t('reason')}" onkeypress="if(event.key==='Enter') saveRow(${sign}, ${idx})"></td>
+    <td>${formatDate(true)}</td>
+    <td><button class="btn-mini btn-save" onclick="saveRow(${sign}, ${idx})">✔</button><button class="btn-mini btn-cancel" onclick="cancelEdit()">✖</button></td>
+  `;
+  document.getElementById('tb').appendChild(tr);
+  setTimeout(() => document.getElementById(`money_${idx}`).focus(), 100);
+}
+
+function saveRow(sign, idx) {
+  const moneyInp = document.getElementById(`money_${idx}`);
+  const reasonInp = document.getElementById(`reason_${idx}`);
+  if (!moneyInp || !reasonInp) return;
+  const money = moneyInp.value.replace(/\s/g, '').replace(/,/g, '.');
+  if (!money) {
+    showToast(t('enterMoney'), 2000);
+    return;
+  }
+  const data = getCurrentData();
+  hist.push(JSON.stringify(data));
+  fut = [];
+  data.push({
+    a: sign * Math.abs(Number(money)),
+    r: reasonInp.value || '-',
+    d: formatDate(false)
+  });
+  setCurrentData(data);
+  draw();
+  editing = false;
+}
+
+function editRow(i) {
+  if (editing) return;
+  editing = true;
+  const r = getCurrentData()[i];
+  const sign = r.a >= 0 ? 1 : -1;
+  const row = document.getElementById('tb').children[i];
+  if (!row) return;
+  row.innerHTML = `
+    <td>${i + 1}</td>
+    <td><input id="editMoney" type="text" inputmode="decimal" value="${formatMoneyForDisplay(Math.abs(r.a))}" style="text-align:right;" oninput="this.value=formatInputMoneyWithSpaces(this.value)" onkeypress="if(event.key==='Enter'){event.preventDefault(); document.getElementById('editReason').focus();}"></td>
+    <td><input id="editReason" type="text" value="${r.r}" onkeypress="if(event.key==='Enter') saveEdit(${i}, ${sign})"></td>
+    <td>${r.d}</td>
+    <td><button class="btn-mini btn-save" onclick="saveEdit(${i}, ${sign})">✔</button><button class="btn-mini btn-cancel" onclick="cancelEdit()">✖</button></td>
+  `;
+  setTimeout(() => document.getElementById('editMoney').focus(), 100);
+}
+
+function saveEdit(i, sign) {
+  const moneyInp = document.getElementById('editMoney');
+  const reasonInp = document.getElementById('editReason');
+  if (!moneyInp || !reasonInp) return;
+  const money = moneyInp.value.replace(/\s/g, '').replace(/,/g, '.');
+  if (!money) {
+    showToast(t('enterMoney'), 2000);
+    return;
+  }
+  const data = getCurrentData();
+  hist.push(JSON.stringify(data));
+  fut = [];
+  data[i].a = sign * Math.abs(Number(money));
+  data[i].r = reasonInp.value;
+  setCurrentData(data);
+  draw();
+  editing = false;
+  showToast(t('edited'), 2000);
+}
+
+function del(i) {
+  showConfirm(t('confirmDelete'), () => {
+    const data = getCurrentData();
+    hist.push(JSON.stringify(data));
+    fut = [];
+    data.splice(i, 1);
+    setCurrentData(data);
+    draw();
+    showToast(t('deleted'), 2000);
+  });
+}
+
+function cancelEdit() {
+  editing = false;
+  draw();
+  showToast(t('canceled'), 1500);
+}
+
+function undo() {
+  if (hist.length) {
+    let data = getCurrentData();
+    fut.push(JSON.stringify(data));
+    setCurrentData(JSON.parse(hist.pop()));
+    draw();
+    showToast(t('undo'), 2000);
+  }
+}
+
+function redo() {
+  if (fut.length) {
+    let data = getCurrentData();
+    hist.push(JSON.stringify(data));
+    setCurrentData(JSON.parse(fut.pop()));
+    draw();
+    showToast(t('redo'), 2000);
+  }
+}
+
+// ==================== KALKULÝATOR ====================
+function appendToCalculator(v) {
+  let current = calculatorValue.replace(/\s/g, '');
+  if (current === '0' || current === 'Error') current = '';
+  let newVal = current + v;
+  if (newVal.replace(/[^0-9]/g, '').length <= 12) {
+    calculatorValue = newVal || '0';
+  }
+  updateCalculatorDisplay();
+}
+
+function clearCalculator() {
+  calculatorValue = '0';
+  updateCalculatorDisplay();
+}
+
+function backspaceCalculator() {
+  calculatorValue = calculatorValue.length > 1 ? calculatorValue.slice(0, -1) : '0';
+  updateCalculatorDisplay();
+}
+
+function sqrtCalculator() {
+  try {
+    let val = parseFloat(calculatorValue.replace(/\s/g, ''));
+    if (val < 0) throw 'err';
+    calculatorValue = Math.sqrt(val).toString();
+    if (calculatorValue.replace(/[^0-9]/g, '').length > 12) {
+      calculatorValue = parseFloat(calculatorValue).toExponential(5);
+    }
+    updateCalculatorDisplay();
+  } catch {
+    calculatorValue = 'Error';
+    updateCalculatorDisplay();
+    setTimeout(() => calculatorValue = '0', 1500);
+  }
+}
+
+function calculateResult() {
+  try {
+    let expr = calculatorValue.replace(/\s/g, '').replace(/×/g, '*').replace(/÷/g, '/').replace(/,/g, '.');
+    let res = eval(expr);
+    if (isNaN(res) || !isFinite(res)) throw 'err';
+    let str = Number(res.toFixed(10)).toString();
+    if (str.replace(/[^0-9]/g, '').length > 12) str = res.toExponential(5);
+    calculatorValue = str;
+    updateCalculatorDisplay();
+  } catch {
+    calculatorValue = 'Error';
+    updateCalculatorDisplay();
+    setTimeout(() => calculatorValue = '0', 1500);
+  }
+}
+
+function updateCalculatorDisplay() {
+  document.getElementById('calcDisplay').textContent = calculatorValue;
+}
+
+function toggleCalculator() {
+  document.getElementById('calculatorContainer').classList.toggle('open');
+  calculatorVisible = document.getElementById('calculatorContainer').classList.contains('open');
+  saveToStorage();
+}
+
+function updateCalculator() {
+  let c = document.getElementById('calculatorContainer');
+  if (calculatorVisible) c.classList.add('open');
+  else c.classList.remove('open');
+  updateCalculatorDisplay();
+}
+
+// ==================== AÝ SAÝLAÝJY ====================
+function openMonthSelector() {
+  document.getElementById('monthSelector').style.display = 'flex';
+  renderMonthSelector();
+}
+
+function closeMonthSelector(event) {
+  if (event && event.target === document.getElementById('monthSelector')) {
+    document.getElementById('monthSelector').style.display = 'none';
+  }
+}
+
+function renderMonthSelector() {
+  document.getElementById('selectedYear').textContent = currentYear;
+  let grid = document.getElementById('monthGrid');
+  grid.innerHTML = '';
+  monthNames[lang].forEach((m, idx) => {
+    let total = calculateMonthTotal(currentYear, idx);
+    let btn = document.createElement('button');
+    btn.className = 'month-btn' + (idx === currentMonth ? ' active' : '');
+    btn.innerHTML = `<div>${m}</div><div class="month-total">${formatMoney(total)} ${cur}</div>`;
+    btn.onclick = () => selectMonth(idx);
+    grid.appendChild(btn);
+  });
+}
+
+function calculateMonthTotal(y, m) {
+  let d = monthData[`${y}-${m}`] || [];
+  let inc = d.filter(x => x.a > 0).reduce((a, b) => a + b.a, 0);
+  let exp = Math.abs(d.filter(x => x.a < 0).reduce((a, b) => a + b.a, 0));
+  return inc - exp;
+}
+
+function selectMonth(m) {
+  currentMonth = m;
+  saveToStorage();
+  updateMonthHeader();
+  draw();
+  document.getElementById('monthSelector').style.display = 'none';
+  document.getElementById('side').classList.remove('active');
+  document.body.classList.remove('noscroll');
+  showToast(t('monthChanged'), 2000);
+}
+
+// ==================== SWIPE BILEN ÝYL ÜÝTGETME ====================
+function initSwipe() {
+  const container = document.getElementById('monthSelectorContainer');
+  if (!container) return;
+  
+  container.addEventListener('touchstart', (e) => {
+    touchStartX = e.touches[0].clientX;
+  }, { passive: true });
+  
+  container.addEventListener('touchend', (e) => {
+    if (!touchStartX) return;
+    touchEndX = e.changedTouches[0].clientX;
+    const diff = touchStartX - touchEndX;
+    
+    if (Math.abs(diff) > 50) {
+      if (diff > 0) {
+        currentYear += 1;
+      } else {
+        currentYear -= 1;
+      }
+      renderMonthSelector();
+    }
+    
+    touchStartX = 0;
+    touchEndX = 0;
+  }, { passive: true });
+}
+
+// ==================== EXCEL EKSPORT (doly aýryldy) ====================
+// exportToExcel funksiýasy we ony çagyrýan ýer aýryldy.
+
+// ==================== AWTOMATIK SAKLAMAK ====================
+function startAutoSave() {
+  if (autoSaveTimer) clearInterval(autoSaveTimer);
+  autoSaveTimer = setInterval(() => {
+    saveToStorage();
+  }, 60000);
+}
+
+// ==================== BAŞLANGYÇ ====================
+window.addEventListener('load', () => {
+  setTheme(theme);
+  if (!pass) document.getElementById('lock').style.display = 'none';
+  else showLock();
+  applyLang();
+  draw();
+  updateCalculator();
+  startAutoSave();
+  initSwipe();
+});
+
+window.addEventListener('beforeunload', () => {
+  saveToStorage();
+});
+
+document.addEventListener('click', function(e) {
+  const side = document.getElementById('side');
+  if (side.classList.contains('active') && !side.contains(e.target) && !e.target.closest('.menu')) {
+    side.classList.remove('active');
+    document.body.classList.remove('noscroll');
+  }
+});
+</script>
+
+</body>
+</html>
